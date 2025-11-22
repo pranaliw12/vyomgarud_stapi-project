@@ -1,0 +1,51 @@
+version: '3.9'
+
+services:
+  db:
+    image: postgres:14
+    container_name: blog_db
+    environment:
+      POSTGRES_USER: strapi
+      POSTGRES_PASSWORD: strapi
+      POSTGRES_DB: strapidb
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  strapi:
+    build:
+      context: ./strapi-backend
+      dockerfile: ../Dockerfile.backend
+    container_name: strapi_cms
+    environment:
+      DATABASE_CLIENT: postgres
+      DATABASE_HOST: db
+      DATABASE_PORT: 5432
+      DATABASE_NAME: strapidb
+      DATABASE_USERNAME: strapi
+      DATABASE_PASSWORD: strapi
+      NODE_ENV: development
+    ports:
+      - "1337:1337"
+    depends_on:
+      - db
+    # volumes:
+    #   - ./strapi-backend:/app
+
+  nextjs:
+    build:
+      context: ./nextjs-frontend
+      dockerfile: ../Dockerfile.frontend
+    container_name: nextjs_frontend
+    environment:
+      NEXT_PUBLIC_STRAPI_URL: http://localhost:1337/admin
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./nextjs-frontend:/app
+    depends_on:
+      - strapi
+
+volumes:
+  db_data:
